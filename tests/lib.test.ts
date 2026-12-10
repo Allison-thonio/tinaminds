@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import { randomFillSync } from 'node:crypto'
-import { normalizeNigerianPhone, formatPhoneForExport } from '../lib/phone'
+import { normalizeNigerianPhone, formatPhoneForExport, buildFallbackSearchFilter } from '../lib/phone'
 import { cleanText, isValidName } from '../lib/text'
 import { generateCode, isWellFormedCode, CODE_ALPHABET } from '../lib/code'
 import { csvCell } from '../lib/csv'
@@ -17,6 +17,11 @@ test('phone: invalid inputs are rejected', () => {
   for (const raw of ['0123456789', '080312345', '+14155552671', 'abcdefghij', '', '08031234567890', '0603 123 4567', '+2340803123456']) assert.equal(normalizeNigerianPhone(raw), null, raw)
 })
 test('phone: export format stays text', () => { assert.equal(formatPhoneForExport('+2348031234567'), '+234 803 123 4567'); assert.ok(Number.isNaN(Number(formatPhoneForExport('+2348031234567')))) })
+test('search: fallback filter matches local government (LGA) as well as name, email, code, and phone', () => {
+  const filter = buildFallbackSearchFilter('Port Harcourt')
+  assert.ok(filter.includes('lga.ilike.%Port Harcourt%'))
+  assert.ok(filter.includes('full_name.ilike.%Port Harcourt%'))
+})
 test('name: valid and invalid forms', () => {
   for (const name of ["Amachree-Allison Anthonio", "Chukwuemeka O'Brien-Okafor", 'Ọlá Adébáyọ̀', 'Ngozi N.', 'Jo']) assert.ok(isValidName(cleanText(name)), name)
   for (const name of ['J', '<script>alert(1)</script>', 'John3', "=cmd|' /C calc'!A0", 'x'.repeat(81)]) assert.ok(!isValidName(cleanText(name)), name)

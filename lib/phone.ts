@@ -38,5 +38,5 @@ export function buildFallbackSearchFilter(rawQuery: string): string {
   const safe = rawQuery.replace(/[,()]/g, ' ').trim()
   const phoneDigits = extractPhoneSearchDigits(rawQuery)
   const phonePattern = phoneDigits ?? safe
-  return `full_name.ilike.%${safe}%,email.ilike.%${safe}%,code.ilike.%${safe}%,phone_e164.ilike.%${phonePattern}%`
+  return `full_name.ilike.%${safe}%,email.ilike.%${safe}%,code.ilike.%${safe}%,lga.ilike.%${safe}%,phone_e164.ilike.%${phonePattern}%`
 }

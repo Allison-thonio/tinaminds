@@ -40,6 +40,7 @@ export async function GET(request: Request) {
   const q = url.searchParams.get('q')?.trim() || null
   const status = url.searchParams.get('status')?.trim() || null
   const state = url.searchParams.get('state')?.trim() || null
+  const lga = url.searchParams.get('lga')?.trim() || null
   const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10) || 1)
   const pageSize = Math.max(1, Math.min(100, parseInt(url.searchParams.get('pageSize') || '25', 10) || 25))
   const offset = (page - 1) * pageSize
@@ -66,6 +67,7 @@ export async function GET(request: Request) {
     p_q: q,
     p_status: status === 'all' ? null : status,
     p_state: state === 'all' ? null : state,
+    p_lga: lga === 'all' ? null : lga,
     p_limit: pageSize,
     p_offset: offset,
   })
@@ -89,7 +91,7 @@ export async function GET(request: Request) {
       createdAt: r.created_at,
     }))
   } else {
-    // 2. Direct table fallback if RPC is not installed yet
+    // 2. Direct table fallback if RPC is not installed/updated yet
     let query = supabase.from('registrations').select('*', { count: 'exact' })
 
     if (status && status !== 'all') {
@@ -97,6 +99,9 @@ export async function GET(request: Request) {
     }
     if (state && state !== 'all') {
       query = query.eq('state', state)
+    }
+    if (lga && lga !== 'all') {
+      query = query.eq('lga', lga)
     }
     if (q) {
       query = query.or(buildFallbackSearchFilter(q))

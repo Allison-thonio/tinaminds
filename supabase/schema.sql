@@ -67,6 +67,12 @@ create index if not exists registrations_name_trgm_idx
 create index if not exists registrations_phone_trgm_idx
   on public.registrations using gin (phone_e164 gin_trgm_ops);
 
+create index if not exists registrations_lga_idx
+  on public.registrations (lga);
+
+create index if not exists registrations_lga_trgm_idx
+  on public.registrations using gin (lga gin_trgm_ops);
+
 -- Code lookup (admin search by code)
 create index if not exists registrations_code_idx
   on public.registrations (code);
@@ -165,10 +171,13 @@ create policy "deny_authenticated_delete" on storage.objects
 -- Uses trigram matching for name search, standard ILIKE for email/code,
 -- and phone digit extraction for phone search.
 
+drop function if exists public.admin_search_registrations(text, text, text, int, int);
+
 create or replace function public.admin_search_registrations(
   p_q text default null,
   p_status text default null,
   p_state text default null,
+  p_lga text default null,
   p_limit int default 25,
   p_offset int default 0
 )
@@ -201,11 +210,13 @@ language sql stable set search_path = public as $$
   where
     (p_status is null or r.status = p_status)
     and (p_state is null or r.state = p_state)
+    and (p_lga is null or r.lga = p_lga)
     and (
       p.q is null
       or r.full_name ilike '%' || p.q_like || '%'
       or r.email ilike '%' || p.q_like || '%'
       or r.code ilike '%' || p.q_like || '%'
+      or r.lga ilike '%' || p.q_like || '%'
       or (p.phone_digits is not null and r.phone_e164 like '%' || p.phone_digits || '%')
     )
   order by r.created_at desc
@@ -230,9 +241,9 @@ $$;
 -- =============================================================================
 -- Lock RPC functions to service_role only
 
-revoke all on function public.admin_search_registrations(text, text, text, int, int) from public, anon, authenticated;
+revoke all on function public.admin_search_registrations(text, text, text, text, int, int) from public, anon, authenticated;
 revoke all on function public.admin_registration_counts() from public, anon, authenticated;
-grant execute on function public.admin_search_registrations(text, text, text, int, int) to service_role;
+grant execute on function public.admin_search_registrations(text, text, text, text, int, int) to service_role;
 grant execute on function public.admin_registration_counts() to service_role;
 
 -- =============================================================================

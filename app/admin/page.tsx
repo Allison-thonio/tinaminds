@@ -3,21 +3,22 @@
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { nigeriaStates } from '@/lib/nigeria-lgas'
+import { nigeriaLgas, nigeriaStates } from '@/lib/nigeria-lgas'
 import {
   Users,
   Clock,
   CheckCircle2,
   XCircle,
   Search,
-  Filter,
+  SlidersHorizontal,
   Download,
   KeyRound,
   LogOut,
   ChevronRight,
   ChevronLeft,
   RefreshCw,
-  ExternalLink,
+  MapPin,
+  Phone,
 } from 'lucide-react'
 
 type Registration = {
@@ -59,6 +60,19 @@ function formatDate(iso: string): string {
   }
 }
 
+function formatShortDate(iso: string): string {
+  try {
+    const d = new Date(iso)
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Lagos',
+      day: 'numeric',
+      month: 'short',
+    }).format(d)
+  } catch {
+    return iso
+  }
+}
+
 export default function AdminDashboard() {
   const router = useRouter()
   const [items, setItems] = useState<Registration[]>([])
@@ -68,8 +82,10 @@ export default function AdminDashboard() {
   const [pageSize] = useState(25)
   const [statusFilter, setStatusFilter] = useState('all')
   const [stateFilter, setStateFilter] = useState('all')
+  const [lgaFilter, setLgaFilter] = useState('all')
   const [searchTerm, setSearchTerm] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [showMobileFilters, setShowMobileFilters] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -89,6 +105,7 @@ export default function AdminDashboard() {
       if (debouncedSearch) params.set('q', debouncedSearch)
       if (statusFilter !== 'all') params.set('status', statusFilter)
       if (stateFilter !== 'all') params.set('state', stateFilter)
+      if (lgaFilter !== 'all') params.set('lga', lgaFilter)
       params.set('page', String(page))
       params.set('pageSize', String(pageSize))
 
@@ -109,7 +126,7 @@ export default function AdminDashboard() {
     } finally {
       setLoading(false)
     }
-  }, [debouncedSearch, statusFilter, stateFilter, page, pageSize, router])
+  }, [debouncedSearch, statusFilter, stateFilter, lgaFilter, page, pageSize, router])
 
   useEffect(() => {
     loadData()
@@ -128,37 +145,70 @@ export default function AdminDashboard() {
     ...(debouncedSearch ? { q: debouncedSearch } : {}),
     ...(statusFilter !== 'all' ? { status: statusFilter } : {}),
     ...(stateFilter !== 'all' ? { state: stateFilter } : {}),
+    ...(lgaFilter !== 'all' ? { lga: lgaFilter } : {}),
   }).toString()}`
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const availableLgas = stateFilter !== 'all' ? (nigeriaLgas[stateFilter] ?? []) : []
+  const activeFilterCount =
+    (statusFilter !== 'all' ? 1 : 0) +
+    (stateFilter !== 'all' ? 1 : 0) +
+    (lgaFilter !== 'all' ? 1 : 0)
+  const hasAnyFilter = Boolean(debouncedSearch) || activeFilterCount > 0
+
+  function clearAllFilters() {
+    setSearchTerm('')
+    setStatusFilter('all')
+    setStateFilter('all')
+    setLgaFilter('all')
+    setPage(1)
+  }
 
   return (
     <main className="admin-page">
       {/* Header */}
       <header className="admin-header">
         <Link href="/" className="admin-brand" style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-          <img src="/images/logo.png" alt="Tina Like Minds Logo" width={32} height={32} style={{ borderRadius: 6, objectFit: 'contain' }} onError={(e) => { e.currentTarget.style.display = 'none' }} />
-          <span>Tina Like Minds <span>Registry Admin</span></span>
+          <img
+            src="/images/logo.png"
+            alt="Tina Like Minds Logo"
+            width={32}
+            height={32}
+            style={{ borderRadius: 6, objectFit: 'contain' }}
+            onError={(e) => {
+              e.currentTarget.style.display = 'none'
+            }}
+          />
+          <span>
+            Tina Like Minds <span>Registry Admin</span>
+          </span>
         </Link>
         <div className="admin-header-actions">
           <span className="admin-access-label">
-            <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#10b981', marginRight: 6 }}></span>
+            <span
+              style={{
+                display: 'inline-block',
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                background: '#10b981',
+                marginRight: 6,
+              }}
+            />
             Connected &amp; Secure
           </span>
-          <Link
-            href="/admin/change-password"
-            className="admin-signin-link"
-            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-          >
-            <KeyRound size={15} /> Change password
+          <Link href="/admin/change-password" className="admin-signin-link admin-header-btn">
+            <KeyRound size={15} />
+            <span className="admin-btn-text-desktop">Change password</span>
+            <span className="admin-btn-text-mobile">Password</span>
           </Link>
           <button
             type="button"
-            className="admin-signin-link"
-            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+            className="admin-signin-link admin-header-btn"
             onClick={handleSignOut}
           >
-            <LogOut size={16} /> Sign out
+            <LogOut size={15} />
+            <span>Sign out</span>
           </button>
         </div>
       </header>
@@ -169,26 +219,24 @@ export default function AdminDashboard() {
           <div>
             <p className="admin-eyebrow">Member Registry</p>
             <h1>Registrations Overview</h1>
-            <p style={{ color: '#636366', marginTop: 4 }}>
+            <p className="admin-page-subtitle">
               Review, match, and verify member identity submissions against the WhatsApp community.
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 12 }}>
+          <div className="admin-heading-actions">
             <button
               type="button"
               className="admin-export-button"
               onClick={loadData}
               title="Refresh list"
-              style={{ display: 'flex', alignItems: 'center', gap: 6 }}
             >
               <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
               <span>Refresh</span>
             </button>
             <a
-              className="admin-export-button"
+              className="admin-export-button admin-export-primary"
               href={exportUrl}
               download
-              style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#5E1F2B', color: '#fff', borderColor: '#5E1F2B' }}
             >
               <Download size={15} />
               <span>Export CSV</span>
@@ -201,47 +249,71 @@ export default function AdminDashboard() {
           <div
             className="admin-metric"
             style={{ cursor: 'pointer', borderLeft: statusFilter === 'all' ? '4px solid #5E1F2B' : undefined }}
-            onClick={() => { setStatusFilter('all'); setPage(1) }}
+            onClick={() => {
+              setStatusFilter('all')
+              setPage(1)
+            }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>Total Registrations</span>
-              <Users size={18} color="#636366" />
+              <span>Total</span>
+              <Users size={17} color="#636366" />
             </div>
             <strong>{counts.total}</strong>
           </div>
 
           <div
             className="admin-metric"
-            style={{ cursor: 'pointer', borderLeft: '4px solid #f59e0b', background: statusFilter === 'pending' ? '#fefce8' : '#fff' }}
-            onClick={() => { setStatusFilter('pending'); setPage(1) }}
+            style={{
+              cursor: 'pointer',
+              borderLeft: '4px solid #f59e0b',
+              background: statusFilter === 'pending' ? '#fefce8' : '#fff',
+            }}
+            onClick={() => {
+              setStatusFilter('pending')
+              setPage(1)
+            }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ color: '#b45309' }}>Pending Review</span>
-              <Clock size={18} color="#f59e0b" />
+              <span style={{ color: '#b45309' }}>Pending</span>
+              <Clock size={17} color="#f59e0b" />
             </div>
             <strong style={{ color: '#b45309' }}>{counts.pending}</strong>
           </div>
 
           <div
             className="admin-metric"
-            style={{ cursor: 'pointer', borderLeft: '4px solid #10b981', background: statusFilter === 'verified' ? '#f0fdf4' : '#fff' }}
-            onClick={() => { setStatusFilter('verified'); setPage(1) }}
+            style={{
+              cursor: 'pointer',
+              borderLeft: '4px solid #10b981',
+              background: statusFilter === 'verified' ? '#f0fdf4' : '#fff',
+            }}
+            onClick={() => {
+              setStatusFilter('verified')
+              setPage(1)
+            }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ color: '#047857' }}>Verified Members</span>
-              <CheckCircle2 size={18} color="#10b981" />
+              <span style={{ color: '#047857' }}>Verified</span>
+              <CheckCircle2 size={17} color="#10b981" />
             </div>
             <strong style={{ color: '#047857' }}>{counts.verified}</strong>
           </div>
 
           <div
             className="admin-metric"
-            style={{ cursor: 'pointer', borderLeft: '4px solid #ef4444', background: statusFilter === 'rejected' ? '#fef2f2' : '#fff' }}
-            onClick={() => { setStatusFilter('rejected'); setPage(1) }}
+            style={{
+              cursor: 'pointer',
+              borderLeft: '4px solid #ef4444',
+              background: statusFilter === 'rejected' ? '#fef2f2' : '#fff',
+            }}
+            onClick={() => {
+              setStatusFilter('rejected')
+              setPage(1)
+            }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ color: '#b91c1c' }}>Rejected</span>
-              <XCircle size={18} color="#ef4444" />
+              <XCircle size={17} color="#ef4444" />
             </div>
             <strong style={{ color: '#b91c1c' }}>{counts.rejected}</strong>
           </div>
@@ -249,70 +321,100 @@ export default function AdminDashboard() {
 
         {/* Search & Filter Toolbar */}
         <section className="admin-list-card">
-          <div className="admin-toolbar" style={{ flexWrap: 'wrap' }}>
-            <label className="admin-search" style={{ minWidth: 260 }}>
-              <span>Search Member Records</span>
-              <div style={{ position: 'relative' }}>
-                <Search size={16} style={{ position: 'absolute', left: 12, top: 13, color: '#8e8e93' }} />
-                <input
-                  type="search"
-                  placeholder="Search by phone (080..., +234..., or last digits), name, email or code..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  style={{ paddingLeft: 36 }}
-                />
-              </div>
-            </label>
+          <div className="admin-toolbar">
+            <div className="admin-search-row">
+              <label className="admin-search">
+                <span>Search Member Records</span>
+                <div style={{ position: 'relative' }}>
+                  <Search size={16} style={{ position: 'absolute', left: 12, top: 13, color: '#8e8e93' }} />
+                  <input
+                    type="search"
+                    placeholder="Name, phone, code, or local govt..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    style={{ paddingLeft: 36 }}
+                  />
+                </div>
+              </label>
 
-            <label className="admin-filter" style={{ minWidth: 160 }}>
-              <span>Status Filter</span>
-              <select
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value)
-                  setPage(1)
-                }}
-              >
-                <option value="all">All statuses ({counts.total})</option>
-                <option value="pending">Pending ({counts.pending})</option>
-                <option value="verified">Verified ({counts.verified})</option>
-                <option value="rejected">Rejected ({counts.rejected})</option>
-              </select>
-            </label>
-
-            <label className="admin-filter" style={{ minWidth: 180 }}>
-              <span>State Filter</span>
-              <select
-                value={stateFilter}
-                onChange={(e) => {
-                  setStateFilter(e.target.value)
-                  setPage(1)
-                }}
-              >
-                <option value="all">All States</option>
-                {nigeriaStates.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {(debouncedSearch || statusFilter !== 'all' || stateFilter !== 'all') && (
               <button
                 type="button"
-                className="outline-button"
-                onClick={() => {
-                  setSearchTerm('')
-                  setStatusFilter('all')
-                  setStateFilter('all')
-                  setPage(1)
-                }}
-                style={{ height: 42, padding: '0 14px', fontSize: 13, alignSelf: 'flex-end' }}
+                className={`admin-mobile-filter-toggle ${showMobileFilters || activeFilterCount > 0 ? 'is-active' : ''}`}
+                onClick={() => setShowMobileFilters((prev) => !prev)}
+                aria-expanded={showMobileFilters}
               >
-                Clear Filters
+                <SlidersHorizontal size={16} />
+                <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
               </button>
-            )}
+            </div>
+
+            <div className={`admin-filter-group ${showMobileFilters ? 'is-open' : ''}`}>
+              <label className="admin-filter">
+                <span>Status</span>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value)
+                    setPage(1)
+                  }}
+                >
+                  <option value="all">All statuses ({counts.total})</option>
+                  <option value="pending">Pending ({counts.pending})</option>
+                  <option value="verified">Verified ({counts.verified})</option>
+                  <option value="rejected">Rejected ({counts.rejected})</option>
+                </select>
+              </label>
+
+              <label className="admin-filter">
+                <span>State</span>
+                <select
+                  value={stateFilter}
+                  onChange={(e) => {
+                    setStateFilter(e.target.value)
+                    setLgaFilter('all')
+                    setPage(1)
+                  }}
+                >
+                  <option value="all">All States</option>
+                  {nigeriaStates.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="admin-filter">
+                <span>Local Government</span>
+                <select
+                  value={lgaFilter}
+                  disabled={stateFilter === 'all'}
+                  onChange={(e) => {
+                    setLgaFilter(e.target.value)
+                    setPage(1)
+                  }}
+                >
+                  <option value="all">
+                    {stateFilter === 'all' ? 'Select a state for LGA' : 'All LGAs'}
+                  </option>
+                  {availableLgas.map((lgaName) => (
+                    <option key={lgaName} value={lgaName}>
+                      {lgaName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {hasAnyFilter && (
+                <button
+                  type="button"
+                  className="outline-button admin-clear-filters-btn"
+                  onClick={clearAllFilters}
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
           </div>
 
           {error && (
@@ -324,7 +426,7 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {/* Table */}
+          {/* Desktop Table */}
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
@@ -363,38 +465,11 @@ export default function AdminDashboard() {
                       style={{ cursor: 'pointer' }}
                     >
                       <td>
-                        <strong
-                          style={{
-                            fontFamily: 'monospace',
-                            fontSize: 14,
-                            background: '#f1f5f9',
-                            padding: '4px 8px',
-                            borderRadius: 4,
-                            border: '1px solid #e2e8f0',
-                            letterSpacing: '0.05em',
-                          }}
-                        >
-                          {row.code}
-                        </strong>
+                        <strong className="admin-code-badge">{row.code}</strong>
                       </td>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <div
-                            style={{
-                              width: 32,
-                              height: 32,
-                              borderRadius: '50%',
-                              background: '#5E1F2B',
-                              color: '#fff',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: 12,
-                              fontWeight: 700,
-                            }}
-                          >
-                            {row.fullName.charAt(0).toUpperCase()}
-                          </div>
+                          <div className="admin-avatar">{row.fullName.charAt(0).toUpperCase()}</div>
                           <div>
                             <span style={{ fontWeight: 600, color: '#0f172a' }}>{row.fullName}</span>
                             <br />
@@ -444,6 +519,77 @@ export default function AdminDashboard() {
                 )}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Card List (replaces horizontal scroll table on phones) */}
+          <div className="admin-mobile-list">
+            {loading ? (
+              <div className="admin-mobile-empty">
+                <RefreshCw size={22} className="animate-spin" style={{ margin: '0 auto 10px', color: '#5E1F2B' }} />
+                <p>Loading registrations…</p>
+              </div>
+            ) : items.length === 0 ? (
+              <div className="admin-mobile-empty">
+                <p style={{ fontWeight: 600, color: '#1B1416', marginBottom: 4 }}>No registration records found.</p>
+                <p style={{ color: '#5C4E52', fontSize: 13 }}>
+                  Try adjusting your search query or filters above.
+                </p>
+              </div>
+            ) : (
+              items.map((row) => (
+                <article
+                  key={row.id}
+                  className="admin-mobile-card"
+                  onClick={() => router.push(`/admin/registrations/${row.id}`)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      router.push(`/admin/registrations/${row.id}`)
+                    }
+                  }}
+                >
+                  <div className="admin-mobile-card-top">
+                    <div className="admin-mobile-identity">
+                      <div className="admin-avatar">{row.fullName.charAt(0).toUpperCase()}</div>
+                      <div style={{ minWidth: 0 }}>
+                        <strong className="admin-mobile-name">{row.fullName}</strong>
+                        <span className="admin-mobile-email">{row.email}</span>
+                      </div>
+                    </div>
+                    <span className={`status-pill status-${row.status}`}>{row.status}</span>
+                  </div>
+
+                  <div className="admin-mobile-meta">
+                    <div className="admin-mobile-meta-item">
+                      <MapPin size={14} />
+                      <span>
+                        {row.state} · {row.lga}
+                      </span>
+                    </div>
+                    <a
+                      href={`tel:${row.phone}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="admin-mobile-phone"
+                    >
+                      <Phone size={14} />
+                      <span>{row.phone}</span>
+                    </a>
+                  </div>
+
+                  <div className="admin-mobile-card-bottom">
+                    <div className="admin-mobile-code-date">
+                      <strong className="admin-code-badge">{row.code}</strong>
+                      <span>{formatShortDate(row.createdAt)}</span>
+                    </div>
+                    <span className="admin-mobile-review">
+                      Review <ChevronRight size={15} />
+                    </span>
+                  </div>
+                </article>
+              ))
+            )}
           </div>
 
           {/* Pagination */}

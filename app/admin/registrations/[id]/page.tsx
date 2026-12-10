@@ -311,11 +311,11 @@ export default function RegistrationDetail({ params }: { params: Promise<{ id: s
 
         {/* DECISION & CONFIRMATION CONTROL BANNER */}
         <div
+          className="admin-decision-banner"
           style={{
             background: record.status === 'verified' ? '#f0fdf4' : record.status === 'rejected' ? '#fef2f2' : '#fffbeb',
             border: `1px solid ${record.status === 'verified' ? '#86efac' : record.status === 'rejected' ? '#fca5a5' : '#fde68a'}`,
             borderRadius: 10,
-            padding: '24px 28px',
             marginBottom: 28,
             boxShadow: '0 4px 14px rgba(0,0,0,0.03)',
           }}
@@ -353,7 +353,7 @@ export default function RegistrationDetail({ params }: { params: Promise<{ id: s
             </div>
 
             {/* Quick Decision Buttons */}
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className="admin-decision-actions">
               <a
                 href={whatsappChatUrl}
                 target="_blank"
@@ -439,11 +439,11 @@ export default function RegistrationDetail({ params }: { params: Promise<{ id: s
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
             {/* Member Details Card */}
             <div
+              className="admin-detail-card"
               style={{
                 background: '#fff',
                 borderRadius: 10,
                 border: '1px solid #e2e8f0',
-                padding: '24px 28px',
                 boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
               }}
             >
@@ -474,15 +474,15 @@ export default function RegistrationDetail({ params }: { params: Promise<{ id: s
                 </div>
 
                 {/* Name */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f1f5f9' }}>
+                <div className="admin-detail-row">
                   <span style={{ color: '#64748b', fontSize: 13, fontWeight: 500 }}>Full Name</span>
                   <strong style={{ fontSize: 15, color: '#0f172a' }}>{record.fullName}</strong>
                 </div>
 
                 {/* Phone */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f1f5f9' }}>
+                <div className="admin-detail-row">
                   <span style={{ color: '#64748b', fontSize: 13, fontWeight: 500 }}>WhatsApp Phone</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <a href={`tel:${record.phone}`} style={{ color: '#5E1F2B', fontWeight: 600, textDecoration: 'none', fontSize: 14 }}>
                       {record.phone}
                     </a>
@@ -499,10 +499,10 @@ export default function RegistrationDetail({ params }: { params: Promise<{ id: s
                 </div>
 
                 {/* Email */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f1f5f9' }}>
+                <div className="admin-detail-row">
                   <span style={{ color: '#64748b', fontSize: 13, fontWeight: 500 }}>Email Address</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <a href={`mailto:${record.email}`} style={{ color: '#5E1F2B', textDecoration: 'none', fontSize: 14 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', maxWidth: '100%' }}>
+                    <a href={`mailto:${record.email}`} style={{ color: '#5E1F2B', textDecoration: 'none', fontSize: 14, overflowWrap: 'anywhere' }}>
                       {record.email}
                     </a>
                     <button
@@ -518,7 +518,7 @@ export default function RegistrationDetail({ params }: { params: Promise<{ id: s
                 </div>
 
                 {/* State & LGA */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f1f5f9' }}>
+                <div className="admin-detail-row">
                   <span style={{ color: '#64748b', fontSize: 13, fontWeight: 500 }}>Location</span>
                   <span style={{ fontWeight: 600, color: '#0f172a', fontSize: 14 }}>
                     {record.state} · {record.lga}
@@ -564,11 +564,11 @@ export default function RegistrationDetail({ params }: { params: Promise<{ id: s
 
             {/* Admin Notes Card with Quick-Templates */}
             <div
+              className="admin-detail-card"
               style={{
                 background: '#fff',
                 borderRadius: 10,
                 border: '1px solid #e2e8f0',
-                padding: '24px 28px',
                 boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
               }}
             >
@@ -661,15 +661,15 @@ export default function RegistrationDetail({ params }: { params: Promise<{ id: s
           {/* RIGHT COLUMN: Document Verification Inspection */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
             <div
+              className="admin-detail-card"
               style={{
                 background: '#fff',
                 borderRadius: 10,
                 border: '1px solid #e2e8f0',
-                padding: '24px 28px',
                 boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
                 <h3 style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', margin: 0 }}>Document Inspection</h3>
                 <span style={{ fontSize: 12, color: '#16a34a', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 600 }}>
                   <ShieldCheck size={14} /> Secure 60s Signed Links
@@ -785,11 +785,8 @@ export default function RegistrationDetail({ params }: { params: Promise<{ id: s
         >
           {/* Lightbox Toolbar */}
           <div
+            className="admin-lightbox-toolbar"
             style={{
-              padding: '16px 24px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
               borderBottom: '1px solid rgba(255,255,255,0.1)',
               color: '#fff',
             }}
@@ -798,7 +795,7 @@ export default function RegistrationDetail({ params }: { params: Promise<{ id: s
             <span style={{ fontWeight: 600, fontSize: 16 }}>{lightboxTitle}</span>
 
             {/* Controls */}
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <div className="admin-lightbox-controls">
               <button
                 type="button"
                 onClick={() => setZoomScale((s) => Math.max(0.5, s - 0.25))}

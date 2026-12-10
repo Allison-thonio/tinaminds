@@ -39,6 +39,7 @@ export async function GET(request: Request) {
   const q = url.searchParams.get('q')?.trim() || null
   const status = url.searchParams.get('status')?.trim() || null
   const state = url.searchParams.get('state')?.trim() || null
+  const lga = url.searchParams.get('lga')?.trim() || null
 
   let rows: Array<{
     code: string
@@ -59,6 +60,7 @@ export async function GET(request: Request) {
     p_q: q,
     p_status: status === 'all' ? null : status,
     p_state: state === 'all' ? null : state,
+    p_lga: lga === 'all' ? null : lga,
     p_limit: 5000,
     p_offset: 0,
   })
@@ -70,6 +72,7 @@ export async function GET(request: Request) {
     let query = supabase.from('registrations').select('*')
     if (status && status !== 'all') query = query.eq('status', status)
     if (state && state !== 'all') query = query.eq('state', state)
+    if (lga && lga !== 'all') query = query.eq('lga', lga)
     if (q) query = query.or(buildFallbackSearchFilter(q))
 
     const { data: tableRows, error: tableError } = await query
