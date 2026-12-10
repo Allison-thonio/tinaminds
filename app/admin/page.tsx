@@ -12,6 +12,7 @@ import {
   Search,
   Filter,
   Download,
+  KeyRound,
   LogOut,
   ChevronRight,
   ChevronLeft,
@@ -144,6 +145,13 @@ export default function AdminDashboard() {
             <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#10b981', marginRight: 6 }}></span>
             Connected &amp; Secure
           </span>
+          <Link
+            href="/admin/change-password"
+            className="admin-signin-link"
+            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+          >
+            <KeyRound size={15} /> Change password
+          </Link>
           <button
             type="button"
             className="admin-signin-link"

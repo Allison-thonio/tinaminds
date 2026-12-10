@@ -22,9 +22,9 @@ export type SendEmailParams = {
 
 export async function sendEmail(params: SendEmailParams): Promise<boolean> {
   const resend = getResendClient()
-  const from = process.env.RESEND_FROM
-  if (!resend || !from) {
-    console.warn('[email] Resend is not configured (missing RESEND_API_KEY or RESEND_FROM). Email not sent.')
+  const from = process.env.RESEND_FROM || 'Tina Like Minds <onboarding@resend.dev>'
+  if (!resend) {
+    console.warn('[email] Resend is not configured (missing RESEND_API_KEY). Email not sent.')
     return false
   }
 

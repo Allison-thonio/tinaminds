@@ -260,6 +260,12 @@ export default function RegistrationDetail({ params }: { params: Promise<{ id: s
         </Link>
         <div className="admin-header-actions">
           <Link
+            className="admin-signin-link"
+            href="/admin/change-password"
+          >
+            Change password
+          </Link>
+          <Link
             className="admin-export-button"
             href="/admin"
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, minHeight: 36, padding: '6px 14px' }}

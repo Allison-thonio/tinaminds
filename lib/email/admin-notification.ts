@@ -1,4 +1,5 @@
 import 'server-only'
+import { getSiteUrl } from '@/lib/env'
 import { sendEmail } from './send'
 
 function escapeHtml(str: string): string {
@@ -38,7 +39,7 @@ export async function sendAdminNotification(data: AdminNotificationData): Promis
   const adminEmail = process.env.ADMIN_NOTIFY_EMAIL
   if (!adminEmail) return false
 
-  const siteUrl = (process.env.SITE_URL || '').replace(/\/+$/, '')
+  const siteUrl = (getSiteUrl() || '').replace(/\/+$/, '')
   const recordUrl = siteUrl ? `${siteUrl}/admin/registrations/${data.id}` : `/admin/registrations/${data.id}`
   const formattedDate = formatDateLagos(data.createdAt)
 

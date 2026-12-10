@@ -1,5 +1,6 @@
 import 'server-only'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { getSupabaseUrl } from '@/lib/env'
 
 // Reuse a single Supabase client per process to avoid creating
 // a new HTTP connection on every API call. This is critical at scale
@@ -9,7 +10,7 @@ let _client: SupabaseClient | null = null
 
 export function createSupabaseAdmin(): SupabaseClient | null {
   if (_client) return _client
-  const url = process.env.SUPABASE_URL
+  const url = getSupabaseUrl()
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return null
   _client = createClient(url, key, {
